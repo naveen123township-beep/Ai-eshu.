@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "index.php": {
+      "runtime": "vercel-php@0.7.0"
+    }
+  },
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/index.php"
+    }
+  ]
+}

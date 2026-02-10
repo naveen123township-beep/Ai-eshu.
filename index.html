@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eshu AI Bot | ESHU CODEX</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --primary-green: #2ea043;
+            --glass-bg: rgba(13, 17, 23, 0.9);
+            --accent-glow: rgba(46, 160, 67, 0.5);
+            --user-bubble: #238636;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #0d1117 url('IMG_20250827_151209_476.jpg') no-repeat center center fixed;
+            background-size: cover;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #e6edf3;
+            overflow: hidden;
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            /* MOVED DOWN: increased top padding */
+            padding: 90px 20px 30px 20px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 100;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            letter-spacing: 5px;
+            color: #7ee787;
+            text-transform: uppercase;
+            font-weight: 800;
+            text-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        header div {
+            font-size: 0.8rem;
+            color: #8b949e;
+            margin-top: 8px;
+            letter-spacing: 1px;
+        }
+
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            scrollbar-width: none;
+        }
+        main::-webkit-scrollbar { display: none; }
+
+        .chat-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 14px 18px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background: var(--glass-bg);
+            border: 1px solid rgba(46, 160, 67, 0.3);
+            border-bottom-left-radius: 2px;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: var(--user-bubble);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        /* LIFTED UP: Search bar container */
+        .input-container {
+            padding: 10px 20px 100px; 
+            background: linear-gradient(to top, #0d1117 85%, transparent);
+        }
+
+        .input-wrapper {
+            max-width: 750px;
+            margin: 0 auto;
+            background: #161b22;
+            border: 2px solid var(--primary-green);
+            border-radius: 35px;
+            padding: 8px 18px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 10px;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>ESHU CODEX</h1>
+        <div>Powered by Eshu CODEX</div>
+    </header>
+
+    <main id="chatMain">
+        <div class="chat-container" id="chatContainer">
+            <div class="message ai-message">
+                Connected successfully. I am <b>Eshu CODEX</b>. How can I help?
+            </div>
+        </div>
+    </main>
+
+    <div class="input-container">
+        <div class="input-wrapper">
+            <button style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:#8b949e;" onclick="startVoice()">🎤</button>
+            <input type="text" id="userInput" placeholder="Ask Eshu..." onkeypress="if(event.key==='Enter') askEshu()">
+            <button style="background:var(--primary-green); color:white; border:none; padding:10px 22px; border-radius:25px; font-weight:bold; cursor:pointer;" onclick="askEshu()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        async function askEshu() {
+            const input = document.getElementById('userInput');
+            const prompt = input.value.trim();
+            if (!prompt) return;
+
+            appendMsg(prompt, 'user-message');
+            input.value = '';
+
+            const loadingMsg = appendMsg('<i>Eshu is thinking...</i>', 'ai-message', true);
+
+            try {
+                // INTERNAL FETCH: Talking to your local Vercel PHP function
+                const response = await fetch(`/api/index.php?text=${encodeURIComponent(prompt)}`);
+                const data = await response.json();
+
+                loadingMsg.remove();
+                const aiReply = data.reply || "Error: No reply received.";
+                appendMsg(marked.parse(aiReply), 'ai-message', true);
+
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(new SpeechSynthesisUtterance(aiReply.replace(/[#*`]/g, '')));
+
+            } catch (error) {
+                loadingMsg.innerHTML = "⚠️ Eshu CODEX: Backend error. Check your Vercel logs.";
+                console.error(error);
+            }
+        }
+
+        function appendMsg(content, type, isHTML = false) {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            div.innerHTML = content;
+            container.appendChild(div);
+            document.getElementById('chatMain').scrollTo({ top: 1000000, behavior: 'smooth' });
+            return div;
+        }
+
+        function startVoice() {
+            const recognition = new (window.SpeechRecognition || window.webkitRecognition)();
+            recognition.onresult = (e) => {
+                document.getElementById('userInput').value = e.results[0][0].transcript;
+                askEshu();
+            };
+            recognition.start();
+        }
+    </script>
+</body>
+</html>
